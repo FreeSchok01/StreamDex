@@ -1,0 +1,22 @@
+html { background: var(--bg-deep); }
+body { background: transparent !important; }
+#sea { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.harbors { display: flex; gap: 6px; margin: 8px 0; overflow-x: auto; }
+.harbors button { flex: 1 0 auto; padding: 12px 14px; font: 700 .95rem Cinzel, serif; color: var(--text); background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px 8px 18px 18px; cursor: pointer; }
+.harbors button.active { background: var(--gold); border-color: var(--gold-light); color: #1a1204; }
+.tab[hidden] { display: none; }
+.res-chip { position: relative; }
+.gain { position: absolute; right: 4px; top: -6px; color: var(--gold-light); pointer-events: none; animation: rise 1.6s forwards; }
+.gain.loss { color: #ff7b6b; }
+@keyframes rise { to { transform: translateY(-28px); opacity: 0; } }
+.spark { position: fixed; width: 8px; height: 8px; border-radius: 2px; z-index: 9999; pointer-events: none; }
+.shaking { animation: shake .18s infinite; }
+@keyframes shake { 25% { transform: rotate(-14deg) scale(1.1); } 75% { transform: rotate(14deg) scale(1.1); } }
+.juice-mute { position: fixed; left: 12px; bottom: 12px; z-index: 60; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-panel); cursor: pointer; font-size: 1.1rem; }
+@media (prefers-reduced-motion: reduce) { .shaking, .gain { animation: none; } .gain { display: none; } }
+#tab-voyage .panel { margin-bottom: 14px; }
+.goal { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.goal span { flex: 1; }
+.goal progress { width: 100%; height: 8px; accent-color: var(--gold); }
+.abyss { background: linear-gradient(var(--bg-panel), #04101c) !important; }
+.depth { font: 700 1.5rem Cinzel, serif; color: var(--gold-light); margin: 12px 0; }

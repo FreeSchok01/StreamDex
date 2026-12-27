@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CorsairDex – Admin</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="/static/js/errors.js"></script>
+</head>
+<body>
+  <div id="toasts"></div>
+  <div id="login-screen" class="login-screen app-shell">
+    <div class="logo title-font"><span>🛡️</span> Admiralität</div>
+    <p class="text-dim">Nur für FreeSchok. <a href="/" style="color:var(--gold)">Mit Twitch anmelden</a>, dann diese Seite neu öffnen.</p>
+    <div id="account-list" class="account-list"></div>
+    <p class="text-dim mt-12"><a href="/" style="color:var(--gold)">← Crew-Deck</a></p>
+  </div>
+  <div id="app" class="app-shell hidden">
+    <header class="header">
+      <div class="logo title-font"><span>🛡️</span> Admiralität</div>
+      <div class="flex-between" style="gap:10px;">
+        <span id="user-label" style="font-weight:600;"></span>
+        <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
+      </div>
+    </header>
+    <div class="tabs">
+      <button class="tab active" data-tab="apps">📝 Bewerbungen</button>
+      <button class="tab" data-tab="players">👥 Spieler</button>
+      <button class="tab" data-tab="profile">🔎 Profil</button>
+      <button class="tab" data-tab="manage">🛠 Verwalten</button>
+    </div>
+    <div id="tab-manage" class="tab-content"><div class="panel">
+      <h2>Spieler verwalten</h2>
+      <p><input id="adm-q" placeholder="Name suchen"> <button class="btn btn-primary btn-sm" id="adm-go">Suchen</button></p>
+      <p class="mt-8">Beim Gutschreiben: <input id="adm-amount" type="number" value="100" style="width:100px">
+        <select id="adm-res"><option value="dublonen">Dublonen</option><option value="rum">Rum</option><option value="holz">Holz</option><option value="kanonen">Kugeln</option></select></p>
+      <div id="adm-list" class="target-list mt-12"></div>
+      <h2 class="mt-12">Fehlerberichte</h2><pre id="adm-errors" style="white-space:pre-wrap">Mit „Suchen“ laden.</pre>
+      <h2 class="mt-12">Protokoll</h2><pre id="adm-log" style="white-space:pre-wrap"></pre>
+    </div></div>
+    <div id="tab-apps" class="tab-content active">
+      <div class="panel">
+        <h2>Streamer-Bewerbungen</h2>
+        <div id="apps-list" class="target-list"></div>
+      </div>
+    </div>
+    <div id="tab-players" class="tab-content">
+      <div class="panel">
+        <h2>Alle Spieler</h2>
+        <div id="players-list" class="target-list"></div>
+      </div>
+    </div>
+    <div id="tab-profile" class="tab-content">
+      <div class="panel">
+        <h2>Spielerprofil</h2>
+        <div id="profile-box" class="text-dim">Spieler in der Liste anklicken.</div>
+      </div>
+    </div>
+  </div>
+  <script>
+  let token = localStorage.getItem('cd_token') || '';
+  let user = null;
+  function toast(m,t=''){const e=document.createElement('div');e.className='toast '+t;e.textContent=m;document.getElementById('toasts').appendChild(e);setTimeout(()=>e.remove(),4000)}
+  async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'application/json',...(o.headers||{})},...o});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:r.statusText);return d}
+  function logout(){token='';user=null;localStorage.removeItem('cd_token');document.getElementById('app').classList.add('hidden');document.getElementById('login-screen').classList.remove('hidden')}
+  function showApp(){
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    document.getElementById('user-label').textContent=user.display_name;
+    loadApps();loadPlayers();
+  }
+  document.querySelectorAll('.tab[data-tab]').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab[data-tab]').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');document.getElementById('tab-'+t.dataset.tab).classList.add('active');
+  }));
+  async function loadApps(){
+    const apps=await api('/api/admin/applications?token='+token);
+    const list=document.getElementById('apps-list');list.innerHTML='';
+    if(!apps.length){list.innerHTML='<p class="text-dim">Keine Bewerbungen.</p>';return}
+    apps.forEach(a=>{
+      const row=document.createElement('div');row.className='target-row';
+      const u=a.user||{};
+      let actions='';
+      if(a.status==='pending'){
+        actions=`<button class="btn btn-primary btn-sm" onclick="resolve(${a.id},'approve')">Annehmen</button>
+                 <button class="btn btn-danger btn-sm" onclick="resolve(${a.id},'reject')">Ablehnen</button>`;
+      } else actions=`<span class="text-dim">${a.status}${a.invite_code?' · Code '+a.invite_code:''}</span>`;
+      row.innerHTML=`<div class="info"><strong>${u.display_name||'?'}</strong> · ${a.status}
+        <div class="text-dim">${a.message||'(keine Nachricht)'} · Lvl ${u.ship_level||'?'} · ${u.dublonen||0}🪙</div></div>
+        <div class="actions">${actions}<button class="btn btn-ghost btn-sm" onclick="showProfile(${u.id})">Profil</button></div>`;
+      list.appendChild(row);
+    });
+  }
+  async function resolve(id, action){
+    try{
+      const d=await api('/api/admin/resolve',{method:'POST',body:JSON.stringify({token,application_id:id,action})});
+      if(action==='approve'){
+        toast('Angenommen! Invite: '+d.invite_code,'success');
+        alert('Streamer angenommen!\n\nEinladungslink-Code: '+d.invite_code+'\nURL: '+location.origin+d.invite_url+'\n\nStarter: +500 Dublonen, Ressourcen, Empire gegründet.');
+      } else toast('Abgelehnt','fail');
+      loadApps();loadPlayers();
+    }catch(e){toast(e.message,'fail')}
+  }
+  async function loadPlayers(){
+    const players=await api('/api/admin/players?token='+token);
+    const list=document.getElementById('players-list');list.innerHTML='';
+    players.forEach(p=>{
+      const row=document.createElement('div');row.className='target-row';
+      row.innerHTML=`<div class="info"><strong>${p.display_name}</strong> ${p.is_admin?'🛡️':''} · ${p.role}
+        <div class="text-dim">Lvl ${p.ship_level} · ${p.dublonen}🪙 · ${p.rep_rank} · Insel: ${p.island_name||'-'} · Flotte: ${p.empire_name||'-'}</div></div>
+        <button class="btn btn-ghost btn-sm" onclick="showProfile(${p.id})">Profil</button>`;
+      list.appendChild(row);
+    });
+  }
+  async function showProfile(id){
+    document.querySelectorAll('.tab[data-tab]').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+    document.querySelector('.tab[data-tab="profile"]').classList.add('active');
+    document.getElementById('tab-profile').classList.add('active');
+    const d=await api('/api/admin/player/'+id+'?token='+token);
+    const u=d.user; const isl=d.island;
+    let bhtml='';
+    if(isl&&isl.buildings){
+      Object.entries(isl.buildings).forEach(([k,b])=>{bhtml+=`<div class="res-chip">${b.icon} ${b.name} L${b.level}</div>`});
+    }
+    document.getElementById('profile-box').innerHTML=`
+      <h3>${u.display_name} (@${u.username})</h3>
+      <p class="text-dim">${u.role} · ${u.rep_rank} · Schiff L${u.ship_level} · XP ${u.xp}</p>
+      <div class="resources mt-12">
+        <div class="res-chip">🪙 ${u.dublonen}</div><div class="res-chip">🍾 ${u.rum}</div>
+        <div class="res-chip">🪵 ${u.holz}</div><div class="res-chip">💣 ${u.kanonen}</div>
+      </div>
+      <h3 class="mt-12">Insel: ${isl?isl.name:'-'}</h3>
+      <p class="text-dim">Bevölkerung ${isl?isl.population:0} · Wohlstand ${isl?isl.prosperity:0}</p>
+      <div class="resources mt-8">${bhtml}</div>
+      <h3 class="mt-12">Inventar (${(d.inventory||[]).length})</h3>
+      <p class="text-dim">${(d.inventory||[]).slice(0,15).map(i=>i.name).join(', ')||'leer'}</p>
+      <h3 class="mt-12">Empire</h3>
+      <p class="text-dim">${d.empire?d.empire.name+' ('+d.empire.member_count+' Mitglieder, Code '+d.empire.invite_code+')':'—'}</p>
+    `;
+  }
+  (async()=>{
+    if(token){try{user=await api('/api/me?token='+token);if(!user.is_admin)throw 0;showApp();return}catch(e){localStorage.removeItem('cd_token');token=''}}
+  })();
+    if(token)api('/api/me?token='+encodeURIComponent(token)).then(u=>{if(u.is_admin){user=u;showApp()}else toast('Kein Admin-Zugang','fail')}).catch(e=>toast(e.message,'fail'));
+  </script>
+<script src="/static/js/admin-tools.js"></script>
+</body>
+</html>

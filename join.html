@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CorsairDex – Flotte beitreten</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="/static/js/errors.js"></script>
+</head>
+<body>
+  <div id="toasts"></div>
+  <div class="login-screen app-shell">
+    <div class="logo title-font"><span>🏴</span> Flotte beitreten</div>
+    <p class="text-dim" id="empire-info">Lade Einladung…</p>
+    <div id="account-list" class="account-list"></div>
+    <p class="text-dim mt-12"><a href="/" style="color:var(--gold)">← Crew-Deck</a></p>
+  </div>
+  <script>
+  const params=new URLSearchParams(location.search);
+  const code=params.get('code')||'';
+  function toast(m,t=''){const e=document.createElement('div');e.className='toast '+t;e.textContent=m;document.getElementById('toasts').appendChild(e);setTimeout(()=>e.remove(),4000)}
+  async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'application/json',...(o.headers||{})},...o});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:r.statusText);return d}
+  (async()=>{
+    try{
+      if(!code){document.getElementById('empire-info').textContent='Kein Code in der URL.';return}
+      const info=await api('/api/empire/by-code?code='+encodeURIComponent(code));
+      const e=info.empire;
+      document.getElementById('empire-info').innerHTML=`<strong>${e.name}</strong><br>Kapitän: ${e.owner} · Level ${e.level} · ${e.member_count} Mitglieder<br><em>${e.motto||''}</em>`;
+    }catch(err){document.getElementById('empire-info').textContent='Einladung ungültig.';return}
+    localStorage.setItem('cd_invite',code);
+    document.getElementById('account-list').innerHTML='<a class="btn btn-primary" href="/">Mit Twitch anmelden und beitreten</a>';
+  })();
+  </script>
+<footer style="text-align:center;padding:16px;font-size:.8rem"><a href="/impressum" style="color:var(--gold)">Impressum</a> · <a href="/datenschutz" style="color:var(--gold)">Datenschutz</a></footer>
+</body>
+</html>

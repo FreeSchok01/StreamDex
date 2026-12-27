@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>CorsairDex – Crew-Deck</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="stylesheet" href="/static/css/juice.css" />
+  <script src="/static/js/errors.js"></script>
+</head>
+<body>
+  <div id="toasts"></div>
+  
+  <div id="login-screen" class="login-screen app-shell">
+    <div class="logo title-font"><span>☠️</span> CorsairDex</div>
+    <p class="text-dim">Piraten-Plunder für Twitch-Crews</p>
+    <div style="margin-top:28px;max-width:320px;margin-left:auto;margin-right:auto;">
+      <button type="button" class="btn btn-primary" id="btn-twitch-login" onclick="loginWithTwitch()"
+        style="width:100%;padding:14px 18px;font-size:1.05rem;display:flex;align-items:center;justify-content:center;gap:10px;">
+        <span style="font-size:1.3rem;">📺</span> Mit Twitch anmelden
+      </button>
+      <p id="twitch-hint" class="text-dim mt-12" style="font-size:0.78rem;text-align:center;">
+        Weiterleitung zu Twitch…
+      </p>
+    </div>
+    <p class="text-dim mt-12" style="font-size:0.75rem;text-align:center;">
+      Streamer-Panel: <a href="/streamer" style="color:var(--gold)">/streamer</a> ·
+      Overlay: <a href="/overlay" style="color:var(--gold)">/overlay</a>
+    </p>
+  </div>
+  <div id="app" class="app-shell hidden">
+    <header class="header">
+      <div class="logo title-font"><span>⚓</span> CorsairDex</div>
+      <div class="flex-between" style="gap:10px;">
+        <span id="weather-badge" class="status-pill offline">☀️ Klare See</span>
+        <span id="user-label" style="font-weight:600;"></span>
+        <button class="btn btn-ghost btn-sm" onclick="showRedeemBox()">🎟️ Code</button>
+      <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
+      </div>
+    </header>
+    <div class="panel">
+      <div class="resources" id="resources"></div>
+      <div class="flex-between mt-12">
+        <div>
+          <span class="text-dim">Schiff Lvl <strong id="ship-level">1</strong></span>
+          <span class="text-dim" style="margin-left:10px;">XP <strong id="ship-xp">0</strong></span>
+          <span class="text-dim" style="margin-left:10px;" id="ship-stats-label"></span>
+          <span class="text-dim" style="margin-left:10px;" id="rep-label"></span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sea btn-sm" id="btn-daily" onclick="claimDaily()">🎁 Tagesbonus</button>
+          <button class="btn btn-primary btn-sm" id="btn-upgrade" onclick="doUpgrade()">⬆ Aufrüsten</button>
+        </div>
+      </div>
+      <div id="upgrade-cost" class="text-dim mt-8" style="font-size:0.78rem;"></div>
+    </div>
+    <p id="tip-bar" class="text-dim" style="font-size:0.78rem;margin:6px 12px;"></p>
+    <div class="tabs">
+      <button class="tab active" data-tab="expedition">🧭 Kaperfahrten</button>
+      <button class="tab" data-tab="island">🏝️ Insel</button>
+      <button class="tab" data-tab="empire">🏴 Flotte</button>
+      <button class="tab" data-tab="crew">👥 Crew</button>
+      <button class="tab" data-tab="craft">⚒️ Handwerk</button>
+      <button class="tab" data-tab="research">📖 Forschung</button>
+      <button class="tab" data-tab="ships">🚢 Werft</button>
+      <button class="tab" data-tab="fish">🎣 Fischerei</button>
+      <button class="tab" data-tab="naval">⚔️ Seeschlacht</button>
+      <button class="tab" data-tab="faction">🏛️ Fraktion</button>
+      <button class="tab" data-tab="quests">📜 Quests</button>
+      <button class="tab" data-tab="shop">🛒 Hafenladen</button>
+      <button class="tab" data-tab="profile">👤 Profil</button>
+      <button class="tab" data-tab="inventory">💎 Schatzkammer</button>
+      <button class="tab" data-tab="raid">⚔️ Beutezug</button>
+      <button class="tab" data-tab="market">🏪 Markt</button>
+      <button class="tab" data-tab="boss">🦑 Boss</button>
+      <button class="tab" data-tab="ranks">🏆 Rangliste</button>
+      <button class="tab" data-tab="collection">📚 Codex</button>
+      <button class="tab" data-tab="achievements">🎖 Erfolge</button>
+      <button class="tab" data-tab="activity">📜 Log</button>
+    </div>
+    <div id="tab-expedition" class="tab-content active">
+      <div class="panel">
+        <h2>🧭 Kaperfahrten</h2>
+        <p class="text-dim" style="margin-bottom:12px;">Timer verkürzt. Höheres Level = schnellere Fahrten. 35 Routen in 6 Regionen.</p>
+        <div id="region-filter" class="tabs" style="margin-bottom:10px;"></div>
+        <p class="text-dim" id="world-event-banner" style="margin-bottom:8px;"></p>
+        <div class="route-cards" id="route-cards"></div>
+        <div id="exp-box" class="exp-status hidden">
+          <div>
+            <strong id="exp-name">–</strong>
+            <div class="timer" id="exp-timer">00:00</div>
+          </div>
+          <button class="btn btn-primary" id="btn-claim" onclick="claimExp()" disabled>Beute beanspruchen</button>
+        </div>
+      </div>
+    </div>
+    
+    <div id="tab-shop" class="tab-content">
+      <div class="panel">
+        <h2>🛒 Hafenladen</h2>
+        <p class="text-dim">Ressourcen und Kleinkram gegen Dublonen.</p>
+        <div id="shop-list" class="target-list"></div>
+      </div>
+    </div>
+    <div id="tab-profile" class="tab-content">
+      <div class="panel">
+        <h2>👤 Kapitäns-Profil</h2>
+        <div id="profile-box"></div>
+        <button class="btn btn-ghost btn-sm mt-12" onclick="deleteAccount()">Mein Konto löschen</button>
+      </div>
+      <div class="panel">
+        <h2>🎯 Tages-Challenge</h2>
+        <div id="challenge-box"></div>
+      </div>
+    </div>
+
+    <div id="tab-inventory" class="tab-content">
+      <div class="panel">
+        <h2>💎 Schatzkammer</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button class="btn btn-ghost btn-sm filter-btn active" data-filter="all" onclick="filterInv('all')">Alle</button>
+          <button class="btn btn-ghost btn-sm filter-btn" data-filter="chest" onclick="filterInv('chest')">Kisten</button>
+          <button class="btn btn-ghost btn-sm filter-btn" data-filter="relic" onclick="filterInv('relic')">Relikte</button>
+        </div>
+        <div id="inv-grid" class="inv-grid"></div>
+        <p id="inv-empty" class="text-dim mt-12 hidden">Noch keine Beute.</p>
+      </div>
+    </div>
+    <div id="tab-raid" class="tab-content">
+      <div class="panel">
+        <h2>⚔️ Seekarte – Beutezug</h2>
+        <p class="text-dim" id="raid-cd" style="margin-bottom:12px;">Cooldown: bereit</p>
+        <div id="target-list" class="target-list"></div>
+      </div>
+    </div>
+    <div id="tab-market" class="tab-content">
+      <div class="panel">
+        <h2>🏪 Schwarzmarkt</h2>
+        <div id="market-list" class="market-list"></div>
+        <p id="market-empty" class="text-dim mt-12 hidden">Keine Angebote.</p>
+      </div>
+    </div>
+    <div id="tab-boss" class="tab-content">
+      <div class="panel">
+        <h2>🦑 Boss-Event</h2>
+        <div id="boss-panel"><p class="text-dim">Kein aktiver Boss.</p></div>
+        <div class="boss-bar-wrap" id="boss-bar-wrap">
+          <div class="boss-label"><span id="boss-name">Boss</span><span id="boss-hp-text">0 / 0</span></div>
+          <div class="boss-bar"><div class="boss-bar-fill" id="boss-fill" style="width:100%"></div></div>
+        </div>
+        <button class="btn btn-danger mt-12" id="btn-fire" onclick="fireBoss()" disabled>🔥 Feuern (!feuer)</button>
+      </div>
+    </div>
+    <div id="tab-ranks" class="tab-content">
+      <div class="panel">
+        <h2>🏆 Rangliste</h2>
+        <div class="tabs" style="margin-bottom:12px;">
+          <button class="tab active lb-tab" data-lb="gold" onclick="showLb('gold')">🪙 Gold</button>
+          <button class="tab lb-tab" data-lb="weekly" onclick="showLb('weekly')">📅 Woche</button>
+          <button class="tab lb-tab" data-lb="rep" onclick="showLb('rep')">🏅 Ruf</button>
+          <button class="tab lb-tab" data-lb="level" onclick="showLb('level')">⚓ Level</button>
+          <button class="tab lb-tab" data-lb="raids" onclick="showLb('raids')">⚔️ Raids</button>
+          <button class="tab lb-tab" data-lb="xp" onclick="showLb('xp')">⭐ XP</button>
+        </div>
+        <div id="lb-list" class="target-list"></div>
+      </div>
+    </div>
+    <div id="tab-achievements" class="tab-content">
+      <div class="panel">
+        <h2>🎖 Erfolge</h2>
+        <p class="text-dim" style="margin-bottom:12px;">Freigeschaltete Titel kannst du tragen.</p>
+        <div id="ach-grid" class="inv-grid"></div>
+      </div>
+    </div>
+    
+    
+    <div id="tab-island" class="tab-content">
+      <div class="panel">
+        <h2>🏝️ Meine Insel</h2>
+        <p class="text-dim" id="island-title">–</p>
+        <div class="resources mt-8" id="island-stats"></div>
+        <!-- Live island scene -->
+        <div id="island-scene" class="island-scene" aria-label="Inselansicht">
+          <div class="sky"></div>
+          <div class="sea">
+            <div class="wave w1"></div>
+            <div class="wave w2"></div>
+            <div class="wave w3"></div>
+          </div>
+          <div class="land"></div>
+          <div class="pier"></div>
+          <div id="scene-buildings" class="scene-buildings"></div>
+          <div id="scene-ships" class="scene-ships"></div>
+          <div id="sailing-ship" class="ship sailing hidden"></div>
+          <div id="scene-label" class="scene-label"></div>
+        </div>
+        <div class="flex-between mt-12">
+          <button class="btn btn-primary" onclick="collectIsland()">💰 Insel-Ertrag holen</button>
+          <button class="btn btn-ghost btn-sm" onclick="renameIsland()">Umbenennen</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>🏗️ Gebäude</h2>
+        <div id="buildings-grid" class="route-cards"></div>
+      </div>
+    </div>
+    <div id="tab-empire" class="tab-content">
+      <div class="panel">
+        <h2>🏴 Flotte / Empire</h2>
+        <div id="empire-box" class="text-dim">Lade…</div>
+        <div class="mt-12" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sea" id="btn-apply-streamer" onclick="applyStreamer()">📝 Als Streamer bewerben</button>
+          <button class="btn btn-ghost" onclick="leaveEmpire()">Flotte verlassen</button>
+        </div>
+        <p class="text-dim mt-12" style="font-size:0.8rem;">Admin: <a href="/admin" style="color:var(--gold)">/admin</a> · Beitreten: <a href="/join" style="color:var(--gold)">/join?code=…</a></p>
+      </div>
+    </div>
+
+    
+    <div id="tab-crew" class="tab-content">
+      <div class="panel">
+        <h2>👥 Crew anheuern</h2>
+        <p class="text-dim" style="margin-bottom:12px;">Kasematten erhöhen die Crew-Kapazität. Boni stacken auf Fahrten & Insel.</p>
+        <div id="crew-list" class="target-list"></div>
+      </div>
+    </div>
+    <div id="tab-craft" class="tab-content">
+      <div class="panel">
+        <h2>⚒️ Handwerk</h2>
+        <div id="craft-list" class="target-list"></div>
+      </div>
+    </div>
+    <div id="tab-research" class="tab-content">
+      <div class="panel">
+        <h2>📖 Forschung</h2>
+        <div id="research-list" class="target-list"></div>
+      </div>
+    </div>
+
+    
+    
+    <div id="tab-ships" class="tab-content">
+      <div class="panel">
+        <h2>🚢 Werft – Schiffsbau</h2>
+        <p class="text-dim">Bau dauert real Zeit (Werft-Stufe verkürzt). Kriegsschiffe, Handels- und Spezialschiffe.</p>
+        <div id="ship-job-box" class="exp-status hidden mt-12">
+          <div><strong id="ship-job-name">–</strong><div class="timer" id="ship-job-timer">00:00</div></div>
+          <button class="btn btn-primary" id="btn-ship-claim" onclick="claimShip()" disabled>Stapellauf</button>
+        </div>
+        <div id="ships-list" class="target-list mt-12"></div>
+      </div>
+    </div>
+
+    <div id="tab-fish" class="tab-content">
+      <div class="panel">
+        <h2>🎣 Fischerei</h2>
+        <p class="text-dim">Braucht Gebäude „Fischerei“ auf der Insel. Höhere Stufe = bessere Fänge.</p>
+        <button class="btn btn-sea mt-12" onclick="doFish()">🎣 Netz auswerfen</button>
+        <div id="fish-log" class="target-list mt-12"></div>
+      </div>
+    </div>
+    <div id="tab-naval" class="tab-content">
+      <div class="panel">
+        <h2>⚔️ Seeschlacht</h2>
+        <p class="text-dim">Kostet 3 Kanonenkugeln. Schiff-Level muss zur Schwierigkeit passen.</p>
+        <div id="naval-list" class="target-list"></div>
+        <pre id="naval-log" class="text-dim mt-12" style="white-space:pre-wrap;font-size:0.8rem;"></pre>
+      </div>
+    </div>
+    <div id="tab-faction" class="tab-content">
+      <div class="panel">
+        <h2>🏛️ Fraktionen</h2>
+        <div id="faction-list" class="target-list"></div>
+        <div class="mt-12">
+          <button class="btn btn-danger btn-sm" onclick="doPrestige()">⭐ Prestige (ab Schiff L8)</button>
+          <p class="text-dim mt-8" style="font-size:0.8rem;">Prestige setzt teilweise zurück, gibt permanenten Ruhm und Bonus-Dublonen.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-quests" class="tab-content">
+      <div class="panel">
+        <h2>📜 Tägliche Quests</h2>
+        <p class="text-dim" style="margin-bottom:12px;">Jeden Tag 3 neue Aufträge. Abholen gibt Dublonen, XP und Ruf.</p>
+        <div id="quest-list" class="target-list"></div>
+      </div>
+      <div class="panel">
+        <h2>📅 7-Tage-Login-Kalender</h2>
+        <div id="calendar-box" class="route-cards"></div>
+        <button class="btn btn-primary mt-12" id="btn-calendar" onclick="claimCalendar()">🎁 Heutigen Kalender-Tag holen</button>
+      </div>
+      <div class="panel">
+        <h2>🗺️ Schatzkarte</h2>
+        <p class="text-dim" id="map-status">Fragmente: 0 / 5</p>
+        <button class="btn btn-sea mt-8" id="btn-map" onclick="assembleMap()">Karte zusammensetzen</button>
+      </div>
+    </div>
+    <div id="tab-collection" class="tab-content">
+      <div class="panel">
+        <h2>📚 Sammlungscodex</h2>
+        <p class="text-dim" id="codex-progress" style="margin-bottom:12px;"></p>
+        <div id="codex-grid" class="inv-grid"></div>
+      </div>
+    </div>
+
+    <div id="tab-activity" class="tab-content">
+      <div class="panel">
+        <h2>📜 Aktivitäts-Log</h2>
+        <div id="activity-list" class="target-list"></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="chest-modal">
+    <div class="chest-modal">
+      <div class="chest-icon" id="chest-icon">📦</div>
+      <h3 id="chest-title">Kiste öffnen…</h3>
+      <div class="reveal-glow" id="chest-reveal" style="display:none;"></div>
+      <p id="chest-bonus" class="text-dim"></p>
+      <button class="btn btn-primary mt-12" onclick="closeChestModal()">Weiter</button>
+    </div>
+  </div>
+  <div id="redeem-box" class="panel hidden" style="position:fixed;bottom:16px;right:16px;z-index:50;max-width:320px;box-shadow:0 8px 30px rgba(0,0,0,0.5);">
+  <h2 style="font-size:1rem;">🎟️ Streamer-Code</h2>
+  <input id="redeem-input" class="input" placeholder="CX-XXXXXXXX" style="width:100%;margin:8px 0;" />
+  <div class="flex gap-8">
+    <button class="btn btn-primary btn-sm" onclick="redeemCode()">Einlösen</button>
+    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('redeem-box').classList.add('hidden')">Schließen</button>
+  </div>
+</div>
+<script src="/static/js/app.js"></script>
+<script src="/static/js/voyage.js"></script>
+<script src="/static/js/juice.js"></script>
+<footer style="text-align:center;padding:16px;font-size:.8rem"><a href="/impressum" style="color:var(--gold)">Impressum</a> · <a href="/datenschutz" style="color:var(--gold)">Datenschutz</a></footer>
+</body>
+</html>

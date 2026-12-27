@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CorsairDex OBS Overlay</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <style>
+    body.overlay-page {
+      background: transparent !important;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+    }
+    #ticker {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(90vw, 640px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .ticker-item {
+      background: rgba(11, 18, 24, 0.88);
+      border: 1px solid rgba(212, 160, 23, 0.45);
+      border-left: 4px solid #d4a017;
+      border-radius: 10px;
+      padding: 12px 18px;
+      color: #e8eef4;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 500;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+      animation: tickerIn 0.4s ease, tickerOut 0.5s ease 5.5s forwards;
+      backdrop-filter: blur(6px);
+    }
+    .ticker-item.fail { border-left-color: #c0392b; }
+    .ticker-item.legendary { border-left-color: #f59e0b; }
+    .ticker-item.raid_on_streamer { border-left-color: #e74c3c; font-weight: 600; }
+    .ticker-item.boss { border-left-color: #8e44ad; }
+    .ticker-item.boss_kill { border-left-color: #27ae60; }
+
+    @keyframes tickerIn {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes tickerOut {
+      to { opacity: 0; transform: translateY(-20px); }
+    }
+
+    #boss-overlay {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(80vw, 480px);
+      background: rgba(11, 18, 24, 0.9);
+      border: 2px solid #c0392b;
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: none;
+      z-index: 90;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 40px rgba(192,57,43,0.35);
+    }
+    #boss-overlay.active { display: block; animation: bossPulse 2s ease infinite; }
+    @keyframes bossPulse {
+      0%,100% { box-shadow: 0 0 30px rgba(192,57,43,0.3); }
+      50% { box-shadow: 0 0 50px rgba(192,57,43,0.55); }
+    }
+    .boss-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.15rem;
+      color: #f0c14b;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .dmg-float {
+      position: absolute;
+      color: #f39c12;
+      font-weight: 700;
+      font-size: 1.1rem;
+      pointer-events: none;
+      animation: floatUp 1.2s ease forwards;
+      text-shadow: 0 0 8px #000;
+    }
+    @keyframes floatUp {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0; transform: translateY(-40px); }
+    }
+  </style>
+  <script src="/static/js/errors.js"></script>
+</head>
+<body class="overlay-page">
+  <div id="boss-overlay">
+    <div class="boss-title" id="boss-title">🦑 Kraken</div>
+    <div class="boss-label" style="display:flex;justify-content:space-between;font-size:0.85rem;color:#e8eef4;margin-bottom:4px;">
+      <span>HP</span>
+      <span id="boss-hp-text">0 / 0</span>
+    </div>
+    <div class="boss-bar" style="height:20px;background:#1a1010;border-radius:10px;overflow:hidden;border:1px solid #5c2a2a;">
+      <div class="boss-bar-fill" id="boss-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#c0392b,#e74c3c,#f39c12);border-radius:10px;transition:width 0.3s;"></div>
+    </div>
+  </div>
+
+  <div id="ticker"></div>
+
+  <script src="/static/js/overlay.js"></script>
+</body>
+</html>

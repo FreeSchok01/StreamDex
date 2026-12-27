@@ -1,0 +1,16 @@
+{"chapters":[
+["Die erste Heuer","Ein alter Seebär vermacht dir ein Logbuch. Zwölf Seiten sind leer.",{"expeditions":10,"chests":3}],
+["Eine Insel für dich","Ohne Hafen keine Flotte.",{"builds":2,"expeditions":14}],
+["Volle Netze","Die Mannschaft hat Hunger.",{"fish":20,"expeditions":14}],
+["Hammer und Teer","Dein Schiff ächzt. Zeit zu handwerken.",{"craft":4,"chests":8}],
+["Erstes Blut","Ein Rivale kreuzt deinen Kurs.",{"raids":5,"naval_wins":3}],
+["Der Ruf der Tiefe","Unter dir leuchtet etwas.",{"dives":10,"expeditions":20}],
+["Die Schmugglerroute","Wer handelt, lebt länger.",{"shop_buys":6,"salvaged":5,"chests":10}],
+["Festung im Meer","Deine Insel wird zur Legende.",{"builds":6,"craft":8}],
+["Kriegsflotte","Die Marine setzt ein Kopfgeld aus.",{"naval_wins":15,"raids":10}],
+["Das Kartenzimmer","Die letzte Karte liegt tief.",{"dives":18,"chests":20}],
+["Sturm der Könige","Alle Kapitäne jagen denselben Schatz.",{"expeditions":45,"naval_wins":20,"fish":40}],
+["Die zwölfte Seite","Du schreibst das Ende selbst.",{"expeditions":50,"chests":30,"dives":20,"raids":15}]],
+"daily":[["expeditions",3],["expeditions",6],["chests",2],["dives",2],["fish",5],["raids",2],["naval_wins",2],["craft",1]],
+"labels":{"expeditions":"Kaperfahrten abschließen","chests":"Kisten öffnen","builds":"Bauwerke fertigstellen","fish":"Fische fangen","craft":"Gegenstände herstellen","raids":"Beutezüge","naval_wins":"Seeschlachten gewinnen","dives":"Tauchgänge in den Abgrund","shop_buys":"Im Hafenladen kaufen","salvaged":"Beute zerlegen"},
+"ranks":["Landratte","Schiffsjunge","Matrose","Bootsmann","Steuermann","Erster Maat","Kapitän","Kommodore","Freibeuterfürst","Legende der See"]}
